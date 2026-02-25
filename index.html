@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Casino Royale & Death Games</title>
+    <style>
+        :root {
+            --bg: #0f172a; --surface: #1e293b; --primary: #3b82f6; 
+            --accent: #fbbf24; --text: #f8fafc; --danger: #ef4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: var(--bg); color: var(--text); display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow: hidden; }
+        
+        .screen { display: none; width: 100%; max-width: 1000px; padding: 20px; animation: fadeIn 0.4s ease; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* AUTH UI */
+        .auth-container { background: var(--surface); padding: 40px; border-radius: 15px; text-align: center; max-width: 400px; margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid #334155; }
+        .auth-container h1 { color: var(--accent); margin-bottom: 20px; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: none; background: #0f172a; color: white; outline: none; }
+        button { width: 100%; padding: 12px; margin-top: 15px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-accent { background: var(--accent); color: black; }
+        .btn-danger { background: var(--danger); color: white; }
+
+        /* LOBBY UI */
+        .header { display: flex; justify-content: space-between; align-items: center; background: var(--surface); padding: 15px 30px; border-radius: 15px; margin-bottom: 30px; border: 1px solid var(--accent); flex-wrap: wrap; gap: 10px;}
+        .user-info h2 { color: var(--accent); }
+        .bet-balance { font-size: 1.5rem; font-weight: bold; color: #10b981; display: flex; align-items: center; gap: 15px;}
+        .logout-btn { background: transparent; border: 1px solid var(--danger); color: var(--danger); padding: 5px 15px; font-size: 0.9rem; margin-top: 0; }
+
+        .game-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+        .game-card { background: var(--surface); padding: 25px; border-radius: 15px; text-align: center; cursor: pointer; transition: 0.3s; border: 1px solid transparent; }
+        .game-card:hover { transform: translateY(-5px); border-color: var(--primary); box-shadow: 0 5px 20px rgba(59, 130, 246, 0.3); }
+        .game-card h3 { margin: 15px 0; font-size: 1.3rem; }
+        .beauty-contest { border-color: var(--danger); }
+        .beauty-contest:hover { box-shadow: 0 5px 20px rgba(239, 68, 68, 0.3); }
+
+        /* MATCHMAKING OVERLAY */
+        #matchmaking-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.9); display: none; justify-content: center; align-items: center; flex-direction: column; z-index: 100;}
+        .loader { border: 5px solid #334155; border-top: 5px solid var(--accent); border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin-bottom: 20px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen" class="screen active">
+        <div class="auth-container">
+            <h1>KING OF GAMES</h1>
+            <p style="color: #94a3b8; margin-bottom: 20px;">Sinh Tồn & Sát Phạt</p>
+            <input type="email" id="email" placeholder="Email (Ví dụ: test@game.com)">
+            <input type="password" id="password" placeholder="Mật khẩu (Ít nhất 6 ký tự)">
+            <button id="btn-login" class="btn-primary" onclick="handleLogin()">Đăng Nhập</button>
+            <button id="btn-register" class="btn-accent" onclick="handleRegister()" style="margin-top: 10px;">Đăng Ký Tài Khoản (Nhận 100 BET)</button>
+            <p id="auth-error" style="color: var(--danger); margin-top: 15px; font-size: 0.9rem; font-weight: bold;"></p>
+        </div>
+    </div>
+
+    <div id="lobby-screen" class="screen">
+        <div class="header">
+            <div class="user-info">
+                <h2 id="display-username">Đang tải...</h2>
+                <p>Cược tối thiểu: 10 BET / Trận</p>
+            </div>
+            <div class="bet-balance">
+                <span>💰 <span id="display-bet">...</span> BET</span>
+                <button class="logout-btn" onclick="handleLogout()">Đăng Xuất</button>
+            </div>
+        </div>
+
+        <h3 style="margin-bottom: 20px; border-bottom: 2px solid #334155; padding-bottom: 10px;">CHỌN TRÒ CHƠI</h3>
+        <div class="game-grid">
+            <div class="game-card" onclick="startMatchmaking('xidach')">
+                <h1>🃏</h1>
+                <h3>Xì Dách</h3>
+                <p>Chế độ 3 người & Nhà Cái</p>
+            </div>
+            <div class="game-card" onclick="startMatchmaking('tienlen')">
+                <h1>♠️</h1>
+                <h3>Tiến Lên Miền Nam</h3>
+                <p>Sát phạt 4 người</p>
+            </div>
+            <div class="game-card" onclick="startMatchmaking('poker')">
+                <h1>🎰</h1>
+                <h3>Texas Poker</h3>
+                <p>All-in hoặc trắng tay</p>
+            </div>
+            <div class="game-card beauty-contest" onclick="startMatchmaking('beauty_contest')">
+                <h1>♦️</h1>
+                <h3 style="color: var(--danger);">Beauty Contest</h3>
+                <p>King of Diamonds<br>(Luật Alice in Borderland)</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="matchmaking-overlay">
+        <div class="loader"></div>
+        <h2 id="match-status">Đang tìm đối thủ...</h2>
+        <p style="margin-top: 10px; color: #94a3b8;">Sẽ trừ 10 BET khi vào trận</p>
+        <button class="btn-danger" style="max-width: 200px;" onclick="cancelMatchmaking()">Hủy Ghép Trận</button>
+    </div>
+
+    <script type="module">
+        // IMPORT FIREBASE SDKs
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getDatabase, ref, set, get, update, child } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        // CẤU HÌNH FIREBASE CỦA BẠN
+        const firebaseConfig = {
+            apiKey: "AIzaSyD5pdJeSeVIODC8dhA4Ta6KUD1fHYDrym4",
+            authDomain: "okiii-28561.firebaseapp.com",
+            databaseURL: "https://okiii-28561-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "okiii-28561",
+            storageBucket: "okiii-28561.firebasestorage.app",
+            messagingSenderId: "915222042788",
+            appId: "1:915222042788:web:33cf9727096d9f80bcee31",
+            measurementId: "G-1HLEF91LP3"
+        };
+
+        // KHỞI TẠO FIREBASE
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+
+        let currentUserData = null;
+        let matchTimer;
+
+        // UI Helpers
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+        function showError(msg) {
+            document.getElementById('auth-error').innerText = msg;
+        }
+
+        // THEO DÕI TRẠNG THÁI ĐĂNG NHẬP (Giữ đăng nhập khi F5)
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                switchScreen('lobby-screen');
+                // Lấy thông tin user từ Realtime Database
+                const dbRef = ref(db);
+                try {
+                    const snapshot = await get(child(dbRef, `users/${user.uid}`));
+                    if (snapshot.exists()) {
+                        currentUserData = snapshot.val();
+                        currentUserData.uid = user.uid; // Lưu lại uid để dùng sau này
+                        updateLobbyUI();
+                    } else {
+                        // Nếu user đăng nhập bằng auth mà chưa có data trong rtdb (lỗi hy hữu)
+                        showError("Lỗi: Không tìm thấy dữ liệu người chơi!");
+                    }
+                } catch (error) {
+                    console.error(error);
+                    showError("Lỗi kết nối cơ sở dữ liệu!");
+                }
+            } else {
+                switchScreen('auth-screen');
+            }
+        });
+
+        // ĐĂNG KÝ
+        window.handleRegister = async function() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            if(!email || password.length < 6) return showError("Email không hợp lệ hoặc mật khẩu dưới 6 ký tự!");
+
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+                
+                // Cấp 100 BET vào Database
+                const username = email.split('@')[0]; // Lấy phần trước @ làm tên
+                await set(ref(db, 'users/' + user.uid), {
+                    username: username,
+                    bet: 100
+                });
+
+                alert("Đăng ký thành công! Bạn nhận được 100 BET.");
+            } catch (error) {
+                showError("Lỗi đăng ký: " + error.message);
+            }
+        }
+
+        // ĐĂNG NHẬP
+        window.handleLogin = async function() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            if(!email || !password) return showError("Vui lòng nhập đủ thông tin!");
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+            } catch (error) {
+                showError("Đăng nhập thất bại. Vui lòng kiểm tra lại!");
+            }
+        }
+
+        // ĐĂNG XUẤT
+        window.handleLogout = function() {
+            signOut(auth).then(() => {
+                currentUserData = null;
+                document.getElementById('email').value = '';
+                document.getElementById('password').value = '';
+                document.getElementById('auth-error').innerText = '';
+            });
+        }
+
+        // CẬP NHẬT GIAO DIỆN LOBBY
+        function updateLobbyUI() {
+            if(currentUserData) {
+                document.getElementById('display-username').innerText = "Người Chơi: " + currentUserData.username;
+                document.getElementById('display-bet').innerText = currentUserData.bet;
+            }
+        }
+
+        // TÌM TRẬN VÀ TRỪ TIỀN BET
+        window.startMatchmaking = async function(gameType) {
+            if (!currentUserData) return;
+            
+            if (currentUserData.bet < 10) {
+                alert("Bạn không đủ 10 BET để tham gia! Vui lòng nạp thêm.");
+                return;
+            }
+            
+            document.getElementById('matchmaking-overlay').style.display = 'flex';
+            
+            // Giả lập tìm trận
+            let dots = 0;
+            matchTimer = setInterval(() => {
+                dots = (dots + 1) % 4;
+                document.getElementById('match-status').innerText = `Đang tìm bàn ${gameType.toUpperCase()}` + ".".repeat(dots);
+            }, 500);
+
+            // Sau 3 giây giả lập tìm thấy trận
+            setTimeout(async () => {
+                clearInterval(matchTimer);
+                
+                // TRỪ TIỀN TRONG DATABASE
+                const newBet = currentUserData.bet - 10;
+                try {
+                    await update(ref(db, 'users/' + currentUserData.uid), {
+                        bet: newBet
+                    });
+                    
+                    // Cập nhật lại UI nội bộ
+                    currentUserData.bet = newBet;
+                    updateLobbyUI();
+                    
+                    alert(`Đã ghép trận thành công! (Trừ 10 BET). Sẽ chuyển sang giao diện Game...`);
+                    document.getElementById('matchmaking-overlay').style.display = 'none';
+                    
+                    // TODO: Chuyển hướng hoặc mở giao diện Game tương ứng tại đây
+                    // ví dụ: window.location.href = `/game_${gameType}.html`
+
+                } catch (error) {
+                    alert("Lỗi khi kết nối với máy chủ thanh toán!");
+                    document.getElementById('matchmaking-overlay').style.display = 'none';
+                }
+            }, 3000);
+        }
+
+        window.cancelMatchmaking = function() {
+            clearInterval(matchTimer);
+            document.getElementById('matchmaking-overlay').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
